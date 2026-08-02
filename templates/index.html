@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>FactCheck | Verification Workspace</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <!-- Chart.js for Dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+              "on-primary-fixed": "#1c1b1b",
+              "outline": "#747878",
+              "surface": "#f9f9f9",
+              "on-secondary-fixed": "#1c1c19",
+              "background": "#f9f9f9",
+              "on-secondary-container": "#636260",
+              "on-surface": "#1b1b1b",
+              "surface-container": "#eeeeee",
+              "secondary-fixed-dim": "#c8c6c2",
+              "on-error-container": "#93000a",
+              "error": "#ba1a1a",
+              "primary-container": "#1c1b1b",
+              "outline-variant": "#c4c7c7",
+              "on-error": "#ffffff",
+              "primary-fixed": "#e5e2e1",
+              "surface-variant": "#e2e2e2",
+              "secondary-container": "#e2dfdb",
+              "inverse-on-surface": "#f1f1f1",
+              "secondary": "#5f5e5b",
+              "surface-container-low": "#f3f3f3",
+              "on-primary": "#ffffff",
+              "on-background": "#1b1b1b",
+              "primary": "#000000",
+              "verdict-green": "#2E7D32",
+              "verdict-amber": "#F57C00",
+              "verdict-red": "#C62828"
+            },
+            "fontFamily": {
+              "body-lg": ["Source Sans 3"],
+              "headline-md": ["Playfair Display"],
+              "body-md": ["Source Sans 3"],
+              "caption": ["Source Sans 3"],
+              "display-xl": ["Playfair Display"],
+              "label-caps": ["Source Sans 3"],
+              "headline-lg": ["Playfair Display"]
+            },
+            "spacing": {
+              "margin-desktop": "4rem",
+              "margin-mobile": "1rem",
+              "section-gap": "3rem",
+              "gutter": "1.5rem"
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        body {
+            background-color: #f9f9f9;
+            color: #1b1b1b;
+            /* Minimal grid background from result layout */
+            background-image: linear-gradient(#e2e2e2 1px, transparent 1px), linear-gradient(90deg, #e2e2e2 1px, transparent 1px);
+            background-size: 100px 100px;
+        }
+        * {
+            box-shadow: none !important;
+            border-radius: 0 !important;
+        }
+        .editorial-link {
+            text-decoration: none;
+            border-bottom: 1px solid currentColor;
+            transition: opacity 0.2s;
+        }
+        .editorial-link:hover { opacity: 0.7; }
+        
+        /* Loading Shimmer */
+        .loading-shimmer {
+            background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite linear;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .typewriter::after {
+            content: '|';
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        /* Views */
+        .view-section { display: none; }
+        .view-active { display: block; }
+        
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; 
+            background: var(--color-primary, #000); color: #fff; 
+            padding: 12px 20px; font-family: 'Source Sans 3', sans-serif;
+            font-size: 0.9rem; font-weight: 600;
+            opacity: 0; transform: translateY(10px); transition: 0.3s; 
+            pointer-events: none; z-index: 1000;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body class="font-body-md text-on-background selection:bg-primary selection:text-on-primary min-h-screen flex flex-col">
+
+<!-- Top Navigation -->
+<header class="bg-surface border-b border-outline w-full sticky top-0 z-50">
+    <nav class="flex justify-between items-center w-full px-margin-mobile md:px-margin-desktop py-4 max-w-7xl mx-auto">
+        <div class="flex items-center gap-8">
+            <a class="font-headline-lg text-[28px] font-bold text-primary tracking-tight cursor-pointer" onclick="showView('input')">FactCheck</a>
+            <div class="hidden md:flex gap-6 items-center">
+                <button class="nav-btn font-body-md text-primary border-b-2 border-primary pb-1" onclick="showView('input', this)">Verification</button>
+                <button class="nav-btn font-body-md text-secondary hover:text-primary transition-colors" onclick="showView('dashboard', this)">Archives / Dashboard</button>
+            </div>
+        </div>
+        <div class="flex gap-4 items-center">
+            <button class="material-symbols-outlined text-on-surface hover:text-primary transition-colors">search</button>
+        </div>
+    </nav>
+</header>
+
+<main class="flex-grow pt-12 pb-section-gap px-margin-mobile md:px-margin-desktop max-w-7xl mx-auto w-full">
+
+    <!-- VIEW: INPUT -->
+    <div id="view-input" class="view-section view-active">
+        <div class="mb-12">
+            <div class="text-label-caps font-bold text-secondary mb-2 tracking-widest text-[12px]">WORKSPACE V.2.4</div>
+            <h1 class="font-headline-lg text-[40px] text-on-background mb-4 font-bold">Fact-Check Submission</h1>
+            <div class="w-24 h-1 bg-primary"></div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+            <div class="md:col-span-8">
+                <!-- Input Tabs -->
+                <div class="flex gap-8 mb-8 border-b border-outline-variant">
+                    <button class="input-tab-btn font-label-caps text-[12px] font-bold py-2 text-primary border-b-2 border-primary transition-all tracking-widest" onclick="switchInputTab('text', this)">TEXT CONTENT</button>
+                    <button class="input-tab-btn font-label-caps text-[12px] font-bold py-2 text-secondary hover:text-primary transition-all tracking-widest" onclick="switchInputTab('link', this)">URL/LINK</button>
+                    <button class="input-tab-btn font-label-caps text-[12px] font-bold py-2 text-secondary hover:text-primary transition-all tracking-widest" onclick="switchInputTab('file', this)">MEDIA FILE</button>
+                </div>
+                
+                <div class="space-y-6">
+                    <!-- Text Area -->
+                    <div id="panel-text" class="block">
+                        <label class="block font-label-caps text-[12px] font-bold text-secondary mb-4 tracking-widest">INSERT CLAIM OR ARTICLE TEXT FOR CROSS-EXAMINATION</label>
+                        <textarea id="input-text" class="w-full h-80 bg-surface-container p-6 font-body-lg text-[18px] border border-outline focus:border-primary focus:ring-1 focus:ring-primary transition-colors resize-none" placeholder="Paste the excerpt, transcript, or claim here..."></textarea>
+                    </div>
+                    
+                    <!-- Link Input -->
+                    <div id="panel-link" class="hidden">
+                        <label class="block font-label-caps text-[12px] font-bold text-secondary mb-4 tracking-widest">SOURCE URL</label>
+                        <input id="input-url" type="url" class="w-full bg-surface-container p-6 font-body-lg text-[18px] border-b border-primary focus:border-b-2 focus:ring-0 transition-all outline-none" placeholder="https://www.example.com/article">
+                    </div>
+                    
+                    <!-- File Input -->
+                    <div id="panel-file" class="hidden">
+                        <label class="block font-label-caps text-[12px] font-bold text-secondary mb-4 tracking-widest">DOCUMENT UPLOAD</label>
+                        <div id="dropzone" class="w-full h-80 border-2 border-dashed border-outline-variant flex flex-col items-center justify-center bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer group" onclick="document.getElementById('file-input').click()">
+                            <span class="material-symbols-outlined text-outline-variant text-5xl mb-4 group-hover:text-primary transition-colors">upload_file</span>
+                            <div class="font-label-caps text-[12px] font-bold text-secondary group-hover:text-primary tracking-widest">DRAG AND DROP FILE OR CLICK TO BROWSE</div>
+                            <div class="font-caption text-[14px] text-outline mt-2" id="file-name">Accepted formats: TXT, PDF, PNG, JPG</div>
+                        </div>
+                        <input type="file" id="file-input" accept=".txt,.pdf,.png,.jpg,.jpeg" class="hidden">
+                    </div>
+                    
+                    <!-- Action -->
+                    <div class="flex justify-end pt-8 border-t border-outline-variant">
+                        <button id="analyze-btn" onclick="analyze()" class="bg-primary text-on-primary font-label-caps font-bold text-[12px] px-12 py-4 hover:bg-surface-container hover:text-primary border border-primary transition-all duration-150 flex items-center gap-2 tracking-widest">
+                            RUN VERIFICATION
+                            <span class="material-symbols-outlined text-base">arrow_forward</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <aside class="md:col-span-4 border-l border-outline-variant pl-gutter hidden md:block">
+                <div class="mb-10">
+                    <h3 class="font-label-caps text-[12px] font-bold text-primary mb-6 tracking-widest">GUIDELINES</h3>
+                    <ul class="space-y-4 font-caption text-[14px] text-secondary">
+                        <li class="flex gap-2"><span class="font-bold text-primary">01.</span> Include full context whenever possible for higher accuracy scores.</li>
+                        <li class="flex gap-2"><span class="font-bold text-primary">02.</span> Ensure image uploads are clear and haven't been compressed multiple times.</li>
+                        <li class="flex gap-2"><span class="font-bold text-primary">03.</span> Links must be public-facing; paywalled content may yield incomplete results.</li>
+                    </ul>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- VIEW: LOADING -->
+    <div id="view-loading" class="view-section">
+        <div class="w-full grid grid-cols-12 gap-gutter border-t border-outline pt-8 mt-12">
+            <div class="col-span-12 md:col-span-4 border-r border-outline pr-gutter opacity-40">
+                <div class="mb-6">
+                    <span class="font-label-caps text-[12px] font-bold uppercase text-secondary mb-2 block tracking-widest">Active Inquiry</span>
+                    <h2 class="font-headline-md text-[28px] text-on-surface mb-4 font-bold" id="loading-claim-preview">...</h2>
+                </div>
+                <div class="space-y-4">
+                    <div class="h-4 bg-surface-container w-3/4"></div>
+                    <div class="h-4 bg-surface-container w-full"></div>
+                    <div class="h-4 bg-surface-container w-5/6"></div>
+                </div>
+            </div>
+            <div class="col-span-12 md:col-span-8 md:pl-gutter flex flex-col justify-center min-h-[400px]">
+                <div class="max-w-2xl w-full">
+                    <div class="flex justify-between items-end mb-4">
+                        <div>
+                            <span class="font-label-caps text-[12px] font-bold text-secondary uppercase tracking-widest">Verification Status</span>
+                            <div class="font-headline-md text-[28px] mt-1 italic typewriter" id="status-text">Synthesizing verified sources...</div>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-display-xl text-[64px] font-bold tabular-nums" id="percentage-count">0%</span>
+                        </div>
+                    </div>
+                    <div class="w-full h-[1px] bg-outline-variant relative mb-12">
+                        <div class="absolute top-0 left-0 h-full bg-primary" id="progress-bar" style="width: 0%; transition: width 0.3s;"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="flex items-start gap-4">
+                            <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                            <div>
+                                <span class="font-label-caps text-[12px] font-bold text-primary tracking-widest">COMPLETE</span>
+                                <p class="font-body-md text-on-surface mt-1">Connecting to Backend Core</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4">
+                            <div class="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+                            <div>
+                                <span class="font-label-caps text-[12px] font-bold text-secondary tracking-widest">ACTIVE</span>
+                                <p class="font-body-md text-on-surface mt-1">AI Agent Cross-referencing</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: RESULT -->
+    <div id="view-result" class="view-section">
+        <section class="mb-12">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-outline pb-6">
+                <div class="max-w-3xl">
+                    <span class="font-label-caps text-[12px] font-bold text-secondary mb-2 block uppercase tracking-widest">Investigation Report</span>
+                    <h1 class="font-headline-lg text-[40px] leading-tight text-primary font-bold" id="res-claim">...</h1>
+                </div>
+                <div class="flex flex-col items-start md:items-end">
+                    <p class="font-caption text-[14px] text-secondary">PUBLISHED</p>
+                    <p class="font-body-md font-bold" id="res-date">...</p>
+                </div>
+            </div>
+        </section>
+        
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter">
+            <!-- Left Column -->
+            <aside class="md:col-span-4 space-y-8">
+                <!-- Verdict Box -->
+                <div id="res-verdict-box" class="p-6 text-on-primary bg-primary">
+                    <span class="font-label-caps text-[12px] font-bold tracking-[0.2em] mb-2 block">FINAL VERDICT</span>
+                    <div class="flex items-center gap-3">
+                        <span id="res-verdict-icon" class="material-symbols-outlined text-4xl" style="font-variation-settings: 'FILL' 1;">info</span>
+                        <h2 id="res-verdict-title" class="font-headline-md text-[28px] font-bold uppercase">...</h2>
+                    </div>
+                </div>
+                
+                <!-- Confidence Box -->
+                <div class="border border-outline p-6 bg-white">
+                    <span class="font-label-caps text-[12px] font-bold text-secondary mb-4 block tracking-widest">CONFIDENCE SCORE</span>
+                    <div class="w-full h-4 bg-surface-container mb-2 overflow-hidden">
+                        <div id="res-confidence-bar" class="h-full bg-primary" style="width: 0%;"></div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-caption text-[14px]">LOW</span>
+                        <span id="res-confidence-text" class="font-body-md font-bold">0% CERTAINTY</span>
+                        <span class="font-caption text-[14px]">HIGH</span>
+                    </div>
+                </div>
+                
+                <button onclick="showView('input')" class="w-full border-2 border-primary bg-primary text-on-primary py-4 px-6 flex justify-between items-center group hover:bg-surface hover:text-primary transition-all">
+                    <span class="font-label-caps text-[12px] font-bold uppercase tracking-widest">Start New Investigation</span>
+                    <span class="material-symbols-outlined transition-transform group-hover:translate-x-1">arrow_forward</span>
+                </button>
+            </aside>
+            
+            <!-- Right Column -->
+            <div class="md:col-span-8 space-y-12">
+                <article class="prose prose-neutral max-w-none">
+                    <h3 class="font-headline-md text-[28px] font-bold border-b border-outline-variant pb-2 mb-6">Editorial Summary</h3>
+                    <div class="font-body-lg text-[18px] space-y-6 text-on-surface">
+                        <p id="res-summary">...</p>
+                    </div>
+                </article>
+                
+                <section>
+                    <h3 class="font-headline-md text-[28px] font-bold border-b border-outline-variant pb-2 mb-6">Cited Sources</h3>
+                    <div id="res-sources" class="border border-outline">
+                        <!-- Sources injected here -->
+                    </div>
+                </section>
+                
+                <!-- Category Display -->
+                <section class="bg-surface-container-lowest border border-outline p-8">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-headline-md text-[28px] font-bold">Category Matrix</h3>
+                            <p class="font-caption text-[14px] text-secondary uppercase" id="res-category">...</p>
+                        </div>
+                        <span class="material-symbols-outlined text-4xl text-outline-variant">account_tree</span>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: DASHBOARD -->
+    <div id="view-dashboard" class="view-section">
+        <div class="mb-12">
+            <h1 class="font-headline-lg text-[40px] text-on-background mb-4 font-bold">Investigation Archives</h1>
+            <div class="w-24 h-1 bg-primary"></div>
+        </div>
+        
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+            <div class="border border-outline p-6 text-center bg-white">
+                <div id="kpi-total" class="font-display-xl text-[48px] font-bold text-primary">0</div>
+                <div class="font-label-caps text-[12px] font-bold text-secondary tracking-widest mt-2">TOTAL QUERIES</div>
+            </div>
+            <div class="border border-outline p-6 text-center bg-white">
+                <div id="kpi-verified" class="font-display-xl text-[48px] font-bold text-verdict-green">0</div>
+                <div class="font-label-caps text-[12px] font-bold text-secondary tracking-widest mt-2">VERIFIED TRUE</div>
+            </div>
+            <div class="border border-outline p-6 text-center bg-white">
+                <div id="kpi-noinfo" class="font-display-xl text-[48px] font-bold text-verdict-amber">0</div>
+                <div class="font-label-caps text-[12px] font-bold text-secondary tracking-widest mt-2">INCONCLUSIVE</div>
+            </div>
+            <div class="border border-outline p-6 text-center bg-white">
+                <div id="kpi-notver" class="font-display-xl text-[48px] font-bold text-verdict-red">0</div>
+                <div class="font-label-caps text-[12px] font-bold text-secondary tracking-widest mt-2">VERIFIED FALSE</div>
+            </div>
+        </div>
+        
+        <!-- Charts -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+            <div class="border border-outline p-6 bg-white">
+                <h3 class="font-headline-md text-[24px] font-bold border-b border-outline-variant pb-2 mb-6">Category Distribution</h3>
+                <canvas id="chart-categories" height="200"></canvas>
+            </div>
+            <div class="border border-outline p-6 bg-white">
+                <h3 class="font-headline-md text-[24px] font-bold border-b border-outline-variant pb-2 mb-6">Verdict Breakdown</h3>
+                <div class="flex justify-center items-center h-[200px]">
+                    <canvas id="chart-verdicts" width="200" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Table -->
+        <div class="border border-outline bg-white">
+            <h3 class="font-headline-md text-[24px] font-bold border-b border-outline p-6 m-0">Recent Activity</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left font-body-md text-[14px]">
+                    <thead class="bg-surface-container border-b border-outline">
+                        <tr>
+                            <th class="p-4 font-label-caps text-[12px] font-bold text-secondary tracking-widest">CLAIM</th>
+                            <th class="p-4 font-label-caps text-[12px] font-bold text-secondary tracking-widest">VERDICT</th>
+                            <th class="p-4 font-label-caps text-[12px] font-bold text-secondary tracking-widest">CATEGORY</th>
+                            <th class="p-4 font-label-caps text-[12px] font-bold text-secondary tracking-widest">DATE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-table-body">
+                        <!-- Rows injected here -->
+                    </tbody>
+                </table>
+                <div id="history-empty" class="p-8 text-center text-secondary font-body-md">No investigations logged yet.</div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="bg-surface-container border-t border-outline w-full mt-auto">
+    <div class="w-full px-margin-mobile md:px-margin-desktop py-8 flex flex-col md:flex-row justify-between items-center gap-4 max-w-7xl mx-auto">
+        <div class="flex flex-col items-center md:items-start gap-1">
+            <span class="font-label-caps text-[12px] font-bold uppercase tracking-widest text-primary">FACTCHECK EDITORIAL</span>
+            <p class="font-caption text-[12px] text-secondary text-center md:text-left">© 2026 FactCheck v2. Portfolio Demo.</p>
+        </div>
+    </div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// --- State ---
+let fileContent = '';
+let checkHistory = JSON.parse(localStorage.getItem('factcheck_history') || '[]');
+let chartCats, chartVerdicts;
+
+// --- Views & Tabs ---
+function showView(viewId, navBtn = null) {
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('view-active'));
+    document.getElementById(`view-${viewId}`).classList.add('view-active');
+    
+    if (navBtn) {
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('text-primary', 'border-b-2', 'border-primary', 'pb-1');
+            btn.classList.add('text-secondary');
+        });
+        navBtn.classList.remove('text-secondary');
+        navBtn.classList.add('text-primary', 'border-b-2', 'border-primary', 'pb-1');
+    }
+    
+    if (viewId === 'dashboard') {
+        updateDashboard();
+    }
+}
+
+function switchInputTab(tabId, btnEl) {
+    ['text', 'link', 'file'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tabId);
+        document.getElementById(`panel-${t}`).classList.toggle('block', t === tabId);
+    });
+    
+    document.querySelectorAll('.input-tab-btn').forEach(btn => {
+        btn.classList.remove('text-primary', 'border-primary');
+        btn.classList.add('text-secondary');
+    });
+    btnEl.classList.remove('text-secondary');
+    btnEl.classList.add('text-primary', 'border-primary');
+}
+
+// --- Drag & Drop ---
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+
+fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('bg-surface-container'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('bg-surface-container'));
+dropzone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropzone.classList.remove('bg-surface-container');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+        fileContent = e.target.result;
+        document.getElementById('file-name').textContent = file.name;
+    };
+    reader.readAsText(file);
+}
+
+// --- Toast ---
+function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// --- Analysis Logic ---
+let loadingInterval;
+async function analyze() {
+    let claim = '';
+    const activeTabBtn = document.querySelector('.input-tab-btn.text-primary');
+    const tabName = activeTabBtn.textContent;
+    
+    if (tabName.includes('TEXT')) claim = document.getElementById('input-text').value;
+    else if (tabName.includes('URL')) claim = document.getElementById('input-url').value;
+    else if (tabName.includes('FILE')) claim = fileContent;
+    
+    if (!claim || claim.trim().length < 5) {
+        toast('Please enter a valid claim to verify.');
+        return;
+    }
+    
+    // Show Loading
+    showView('loading');
+    document.getElementById('loading-claim-preview').textContent = claim.substring(0, 80) + '...';
+    startLoadingAnimation();
+    
+    try {
+        const response = await fetch('/api/verificar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ claim: claim })
+        });
+        
+        const data = await response.json();
+        
+        clearInterval(loadingInterval);
+        document.getElementById('progress-bar').style.width = '100%';
+        document.getElementById('percentage-count').textContent = '100%';
+        
+        if (!response.ok) {
+            toast(data.error?.message || 'Server Error');
+            setTimeout(() => showView('input'), 1500);
+            return;
+        }
+        
+        // Parse the result
+        let resultText = data.result_text.replace(/```json/g, '').replace(/```/g, '').trim();
+        const result = JSON.parse(resultText);
+        
+        // Save history
+        result.timestamp = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute:'2-digit' });
+        checkHistory.unshift(result);
+        localStorage.setItem('factcheck_history', JSON.stringify(checkHistory));
+        
+        // Display
+        setTimeout(() => displayResult(result), 800);
+        
+    } catch (err) {
+        console.error(err);
+        clearInterval(loadingInterval);
+        toast('Connection error. Please try again.');
+        showView('input');
+    }
+}
+
+function startLoadingAnimation() {
+    const statuses = [
+        "Synthesizing verified sources...",
+        "Cross-referencing global news archives...",
+        "Validating semantic context...",
+        "Evaluating source credibility..."
+    ];
+    let prog = 5;
+    document.getElementById('progress-bar').style.width = prog + '%';
+    document.getElementById('percentage-count').textContent = prog + '%';
+    document.getElementById('status-text').textContent = statuses[0];
+    
+    loadingInterval = setInterval(() => {
+        if (prog < 95) {
+            prog += Math.floor(Math.random() * 5) + 2;
+            if (prog > 95) prog = 95;
+            document.getElementById('progress-bar').style.width = prog + '%';
+            document.getElementById('percentage-count').textContent = prog + '%';
+            
+            if (Math.random() > 0.7) {
+                document.getElementById('status-text').textContent = statuses[Math.floor(Math.random() * statuses.length)];
+            }
+        }
+    }, 800);
+}
+
+// --- Display Result ---
+function displayResult(r) {
+    showView('result');
+    
+    document.getElementById('res-claim').textContent = r.afirmacion_original || 'Unknown Claim';
+    document.getElementById('res-date').textContent = r.timestamp.split(',')[0].toUpperCase();
+    document.getElementById('res-summary').textContent = r.resumen || '';
+    document.getElementById('res-category').textContent = r.categoria || 'Uncategorized';
+    
+    const vBox = document.getElementById('res-verdict-box');
+    const vTitle = document.getElementById('res-verdict-title');
+    const vIcon = document.getElementById('res-verdict-icon');
+    const confBar = document.getElementById('res-confidence-bar');
+    
+    vBox.classList.remove('bg-verdict-green', 'bg-verdict-amber', 'bg-verdict-red');
+    
+    if (r.veredicto === 'verificado') {
+        vBox.classList.add('bg-verdict-green');
+        vTitle.textContent = 'VERIFIED TRUE';
+        vIcon.textContent = 'check_circle';
+        confBar.style.backgroundColor = 'var(--color-verdict-green)';
+    } else if (r.veredicto === 'sin_informacion') {
+        vBox.classList.add('bg-verdict-amber');
+        vTitle.textContent = 'INCONCLUSIVE';
+        vIcon.textContent = 'warning';
+        confBar.style.backgroundColor = 'var(--color-verdict-amber)';
+    } else {
+        vBox.classList.add('bg-verdict-red');
+        vTitle.textContent = 'VERIFIED FALSE';
+        vIcon.textContent = 'cancel';
+        confBar.style.backgroundColor = 'var(--color-verdict-red)';
+    }
+    
+    setTimeout(() => {
+        confBar.style.transition = 'width 1s ease-out';
+        confBar.style.width = (r.confianza || 0) + '%';
+    }, 100);
+    document.getElementById('res-confidence-text').textContent = (r.confianza || 0) + '% CERTAINTY';
+    
+    // Sources
+    const srcContainer = document.getElementById('res-sources');
+    srcContainer.innerHTML = '';
+    if (r.fuentes && r.fuentes.length) {
+        r.fuentes.forEach(s => {
+            const div = document.createElement('div');
+            div.className = 'grid grid-cols-1 sm:grid-cols-12 items-center p-4 border-b border-outline-variant hover:bg-surface-container transition-colors';
+            div.innerHTML = `
+                <div class="sm:col-span-1 flex justify-center pb-2 sm:pb-0">
+                    <span class="material-symbols-outlined text-secondary">link</span>
+                </div>
+                <div class="sm:col-span-11">
+                    <h4 class="font-body-md font-bold">${s.url ? `<a href="${s.url}" target="_blank" class="editorial-link">${s.nombre}</a>` : s.nombre}</h4>
+                </div>
+            `;
+            srcContainer.appendChild(div);
+        });
+    } else {
+        srcContainer.innerHTML = '<div class="p-4 text-secondary italic">No specific sources cited.</div>';
+    }
+}
+
+// --- Dashboard ---
+function updateDashboard() {
+    const total = checkHistory.length;
+    const verified = checkHistory.filter(h => h.veredicto === 'verificado').length;
+    const noinfo = checkHistory.filter(h => h.veredicto === 'sin_informacion').length;
+    const notver = checkHistory.filter(h => h.veredicto === 'no_verificable').length;
+    
+    document.getElementById('kpi-total').textContent = total;
+    document.getElementById('kpi-verified').textContent = verified;
+    document.getElementById('kpi-noinfo').textContent = noinfo;
+    document.getElementById('kpi-notver').textContent = notver;
+    
+    // Table
+    const tbody = document.getElementById('history-table-body');
+    const emptyMsg = document.getElementById('history-empty');
+    tbody.innerHTML = '';
+    
+    if (total > 0) {
+        emptyMsg.style.display = 'none';
+        checkHistory.forEach(h => {
+            let badgeClass = '';
+            let label = '';
+            if (h.veredicto === 'verificado') { badgeClass = 'text-verdict-green border-verdict-green'; label = 'VERIFIED'; }
+            else if (h.veredicto === 'sin_informacion') { badgeClass = 'text-verdict-amber border-verdict-amber'; label = 'INCONCLUSIVE'; }
+            else { badgeClass = 'text-verdict-red border-verdict-red'; label = 'FALSE'; }
+            
+            const tr = document.createElement('tr');
+            tr.className = 'border-b border-surface hover:bg-surface-container transition-colors cursor-pointer';
+            tr.onclick = () => displayResult(h);
+            tr.innerHTML = `
+                <td class="p-4 truncate max-w-xs font-bold">${(h.afirmacion_original || '').substring(0,60)}...</td>
+                <td class="p-4"><span class="border px-2 py-1 text-[10px] font-bold tracking-wider ${badgeClass}">${label}</span></td>
+                <td class="p-4 uppercase text-[12px] text-secondary">${h.categoria || '-'}</td>
+                <td class="p-4 text-secondary text-[12px]">${h.timestamp.split(',')[0]}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    } else {
+        emptyMsg.style.display = 'block';
+    }
+    
+    // Charts Data
+    const catCounts = {};
+    checkHistory.forEach(h => { catCounts[h.categoria || 'other'] = (catCounts[h.categoria || 'other'] || 0) + 1; });
+    
+    if (chartCats) chartCats.destroy();
+    if (chartVerdicts) chartVerdicts.destroy();
+    
+    const ctxCat = document.getElementById('chart-categories').getContext('2d');
+    chartCats = new Chart(ctxCat, {
+        type: 'bar',
+        data: {
+            labels: Object.keys(catCounts).map(k => k.toUpperCase()),
+            datasets: [{
+                label: 'Investigations',
+                data: Object.values(catCounts),
+                backgroundColor: '#000000',
+                borderRadius: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+            plugins: { legend: { display: false } }
+        }
+    });
+    
+    const ctxVer = document.getElementById('chart-verdicts').getContext('2d');
+    chartVerdicts = new Chart(ctxVer, {
+        type: 'doughnut',
+        data: {
+            labels: ['Verified', 'Inconclusive', 'False'],
+            datasets: [{
+                data: [verified, noinfo, notver],
+                backgroundColor: ['#2E7D32', '#F57C00', '#C62828'],
+                borderWidth: 0,
+                hoverOffset: 4
+            }]
+        },
+        options: {
+            responsive: false,
+            cutout: '60%',
+            plugins: { legend: { position: 'right', labels: { font: { family: "'Source Sans 3'" } } } }
+        }
+    });
+}
+</script>
+</body>
+</html>
