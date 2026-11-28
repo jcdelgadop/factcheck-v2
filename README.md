@@ -18,13 +18,13 @@
 
 ## Tech stack
 
-`Python 3.10` `Flask 3.0` `Claude API` (Anthropic, with built-in web search tool) `gunicorn` · Hosted on **Render** · Editorial/Press visual identity
+`Python 3.10` `Flask 3.0` `Gemini API` (Google, with Google Search grounding) `gunicorn` · Hosted on **Render** · Editorial/Press visual identity
 
 ## Running locally / Ejecutar en local
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env  # add your ANTHROPIC_API_KEY
+cp .env.example .env  # add your GEMINI_API_KEY
 python app.py
 ```
 
