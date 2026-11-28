@@ -15,7 +15,7 @@ app = Flask(__name__)
 # En producción se usaría Redis o similar
 rate_limits = {}
 RATE_LIMIT_SECONDS = 10
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
 
 def sanitize(text):
