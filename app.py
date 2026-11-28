@@ -15,7 +15,7 @@ app = Flask(__name__)
 # En producción se usaría Redis o similar
 rate_limits = {}
 RATE_LIMIT_SECONDS = 10
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.1-flash-lite-preview"
 
 
 def sanitize(text):
@@ -123,23 +123,22 @@ Responde ÚNICAMENTE con un JSON válido, sin markdown, sin backticks y sin text
         "contents": [{
             "parts": [{"text": prompt}]
         }],
-        "tools": [{"google_search": {}}],
         "generationConfig": {
-            "maxOutputTokens": 1500,
+            "maxOutputTokens": 1000,
             "temperature": 0.1
         }
     }
+    if os.environ.get("GEMINI_ENABLE_SEARCH") == "1":
+        payload["tools"] = [{"google_search": {}}]
 
     try:
-        response = requests.post(gemini_url, headers=headers, json=payload, timeout=45)
-        if response.status_code in (400, 403, 429):
-            # En claves de capa gratuita sin facturación, google_search tiene cuota 0 (429):
-            # reintentar automáticamente sin la herramienta google_search
+        response = requests.post(gemini_url, headers=headers, json=payload, timeout=90)
+        if response.status_code in (400, 403, 429) and "tools" in payload:
             fallback_payload = {
                 "contents": payload["contents"],
                 "generationConfig": payload["generationConfig"],
             }
-            response = requests.post(gemini_url, headers=headers, json=fallback_payload, timeout=45)
+            response = requests.post(gemini_url, headers=headers, json=fallback_payload, timeout=90)
         response_data = response.json()
 
         if response.status_code != 200:
